@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Poly Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #18181f;
+    --border: #2a2a3a;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --accent: #7c5cfc;
+    --accent2: #00e5b0;
+    --accent3: #ff6b6b;
+    --gold: #f0b429;
+    --esports: #e040fb;
+    --soccer: #00b0ff;
+    --nba: #ff6d00;
+    --cbball: #ff8f00;
+    --other: #69f0ae;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+  .header-stats {
+    display: flex;
+    gap: 28px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+  }
+  .hstat { text-align: center; }
+  .hstat-val { font-size: 16px; font-weight: 700; color: var(--accent2); }
+  .hstat-lbl { color: var(--muted); margin-top: 2px; }
+  .header-right { display: flex; gap: 12px; align-items: center; }
+  .refresh-btn {
+    background: var(--accent);
+    border: none;
+    color: white;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .refresh-btn:hover { opacity: 0.85; }
+  .refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .auto-refresh {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .auto-refresh input { cursor: pointer; accent-color: var(--accent2); }
+  #countdown {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent2);
+    min-width: 40px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 16px 32px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 8px 20px;
+    border-radius: 6px 6px 0 0;
+    border: 1px solid transparent;
+    border-bottom: none;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    background: transparent;
+    color: var(--muted);
+    position: relative;
+    bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: var(--bg);
+    border-color: var(--border);
+    color: var(--text);
+    border-bottom-color: var(--bg);
+  }
+  .tab .dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 7px;
+    vertical-align: middle;
+  }
+  .tab-count {
+    display: inline-block;
+    background: var(--bg3);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 0 7px;
+    font-size: 11px;
+    margin-left: 6px;
+  }
+
+  /* MAIN LAYOUT */
+  .main { padding: 24px 32px; }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 180px; max-width: 320px; }
+  .search-wrap input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px 8px 34px;
+    border-radius: 7px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+  }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .search-wrap .si { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+  .sort-select {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .show-stars {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .show-stars.active { color: var(--gold); border-color: var(--gold); }
+  .add-wallet-btn {
+    background: var(--bg3);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-left: auto;
+  }
+  .add-wallet-btn:hover { background: var(--accent); color: white; }
+
+  /* GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.15s;
+    position: relative;
+  }
+  .card:hover { border-color: #3a3a5a; transform: translateY(-1px); }
+  .card.starred { border-color: var(--gold) !important; }
+  .card.starred .card-header { background: linear-gradient(135deg, #1a1600 0%, var(--bg2) 100%); }
+  .card.loading { opacity: 0.6; }
+  .card-header {
+    padding: 14px 16px 12px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-identity { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .card-name-wrap { min-width: 0; }
+  .card-name {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-name:hover { color: var(--accent2); }
+  .card-addr {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .category-tag {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+    display: inline-block;
+  }
+  .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .star-btn, .expand-btn, .link-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: transform 0.1s;
+    line-height: 1;
+  }
+  .star-btn:hover, .expand-btn:hover, .link-btn:hover { transform: scale(1.2); }
+  .star-btn { color: var(--muted); }
+  .star-btn.active { color: var(--gold); }
+  .importance-badge {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: var(--gold);
+    color: #000;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: none;
+  }
+  .card.starred .importance-badge { display: block; }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-cell {
+    background: var(--bg2);
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .pos { color: var(--accent2); }
+  .neg { color: var(--accent3); }
+  .neu { color: var(--text); }
+
+  /* POSITIONS */
+  .positions-wrap { padding: 10px 14px; }
+  .pos-section-header {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    padding: 6px 0 4px;
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pos-section-header.live { color: var(--accent2); }
+  .pos-section-header.live::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); animation: pulse 1.5s ease-in-out infinite; }
+  .pos-section-header.completed { color: var(--muted); }
+  .pos-section-header.completed::before { content: '✓'; font-size: 10px; }
+  .pos-section-divider { border: none; border-top: 1px solid #1c1c28; margin: 6px 0; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+  .positions-wrap::-webkit-scrollbar { width: 3px; }
+  .positions-wrap::-webkit-scrollbar-track { background: transparent; }
+  .positions-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .no-positions { text-align: center; color: var(--muted); font-size: 12px; padding: 16px 0; }
+  .position-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 0;
+    border-bottom: 1px solid #1a1a26;
+  }
+  .position-item:last-child { border-bottom: none; }
+  .pos-title {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: #f0f0fa;
+    line-height: 1.4;
+    word-break: break-word;
+    letter-spacing: 0.1px;
+  }
+  .pos-date {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pos-date .date-icon { font-size: 10px; }
+  .pos-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pos-outcome {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+  .pos-outcome.yes { background: #003d2d; color: var(--accent2); }
+  .pos-outcome.no { background: #3d0000; color: var(--accent3); }
+  .pos-meta-item {
+    font-family: 'Space Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .pos-meta-item span { color: var(--text); font-weight: 700; }
+  .pos-meta-item.pnl-pos span { color: var(--accent2); }
+  .pos-meta-item.pnl-neg span { color: var(--accent3); }
+  .pos-meta-sep { color: #333350; }
+
+  /* CARD FOOTER */
+  .card-footer {
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .last-update { font-size: 10px; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .view-more { font-size: 11px; color: var(--accent); cursor: pointer; background: none; border: none; font-family: 'Syne', sans-serif; }
+  .view-more:hover { text-decoration: underline; }
+
+  /* LOADING / SPINNER */
+  .spinner {
+    display: inline-block;
+    width: 12px; height: 12px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 90%;
+    max-width: 500px;
+    padding: 28px;
+  }
+  .modal h3 { font-size: 18px; font-weight: 800; margin-bottom: 18px; }
+  .modal label { display: block; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; margin-top: 14px; }
+  .modal input, .modal select {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 7px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+  }
+  .modal-btns { display: flex; gap: 10px; margin-top: 22px; }
+  .modal-btns button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 7px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-secondary { background: var(--bg3); color: var(--muted); border: 1px solid var(--border) !important; }
+  .importance-select-wrap { display: flex; gap: 8px; margin-top: 6px; }
+  .imp-opt {
+    flex: 1;
+    padding: 8px;
+    text-align: center;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.15s;
+  }
+  .imp-opt.selected { border-color: var(--gold); background: #1a1600; color: var(--gold); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--muted);
+  }
+  .empty-state h3 { font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
+  .empty-cta {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    z-index: 9999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: var(--accent2); }
+  .toast.error { border-color: var(--accent3); }
+
+  /* NEW BET FLASH */
+  @keyframes newBet {
+    0% { box-shadow: 0 0 0 0 rgba(0,229,176,0.4); }
+    70% { box-shadow: 0 0 0 12px rgba(0,229,176,0); }
+    100% { box-shadow: 0 0 0 0 rgba(0,229,176,0); }
+  }
+  .card.new-activity { animation: newBet 1.5s ease-out 2; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    header { padding: 12px 16px; flex-wrap: wrap; gap: 10px; }
+    .header-stats { display: none; }
+    .main { padding: 16px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  /* OVERLAPS VIEW */
+  .view-nav {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-left: 16px;
+  }
+  .view-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .view-btn:hover { color: var(--text); border-color: var(--accent); }
+  .view-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .overlaps-view { display: none; padding: 24px 32px; }
+  .overlaps-view.visible { display: block; }
+  .wallets-view { display: block; }
+  .wallets-view.hidden { display: none; }
+
+  .overlaps-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .overlaps-title { font-size: 18px; font-weight: 800; }
+  .overlaps-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .overlap-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .overlap-card-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .overlap-market-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .overlap-meta {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .overlap-wallet-count {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 10px;
+    padding: 1px 8px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .overlap-consensus {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 10px;
+  }
+  .overlap-consensus.all-yes { background: rgba(0,229,176,0.15); color: var(--accent2); }
+  .overlap-consensus.all-no  { background: rgba(255,107,107,0.15); color: var(--accent3); }
+  .overlap-consensus.split   { background: rgba(240,180,41,0.15); color: var(--gold); }
+
+  .overlap-sides {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .overlap-side {
+    padding: 12px 16px;
+  }
+  .overlap-side.yes-side { border-right: 1px solid var(--border); }
+  .overlap-side-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .overlap-side.yes-side .overlap-side-label { color: var(--accent2); }
+  .overlap-side.no-side .overlap-side-label  { color: var(--accent3); }
+  .overlap-side-empty { color: var(--muted); font-size: 11px; font-style: italic; }
+
+  .overlap-bettor {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 12px;
+  }
+  .overlap-bettor:last-child { border-bottom: none; }
+  .overlap-bettor-name {
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .overlap-bettor-cat {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .overlap-bettor-stats {
+    text-align: right;
+    font-family: 'Space Mono', monospace;
+  }
+  .overlap-bettor-size { color: var(--text); font-size: 11px; }
+  .overlap-bettor-price { color: var(--muted); font-size: 10px; }
+
+  .overlap-price-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 10px 0 4px;
+    overflow: hidden;
+  }
+  .overlap-price-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.3s;
+  }
+  .overlap-price-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+  .no-overlaps {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .no-overlaps h3 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
+
+  /* HOVER TOOLTIP for ROI / PnL */
+  .stat-cell.has-tooltip { position: relative; cursor: default; }
+  .stat-cell.has-tooltip:hover .stat-tooltip { display: block; }
+  .stat-tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1a28;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px 16px;
+    z-index: 200;
+    min-width: 190px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+    pointer-events: none;
+  }
+  .stat-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%; left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top-color: var(--accent);
+  }
+  .stat-tooltip-title {
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--muted); margin-bottom: 8px;
+    border-bottom: 1px solid var(--border); padding-bottom: 6px;
+  }
+  .stat-tooltip-row {
+    display: flex; justify-content: space-between;
+    align-items: center; padding: 3px 0;
+    font-family: 'Space Mono', monospace; font-size: 11px; gap: 16px;
+  }
+  .stat-tooltip-period { color: var(--muted); white-space: nowrap; }
+  .stat-tooltip-val { font-weight: 700; white-space: nowrap; }
+  .stat-tooltip-val.pos { color: var(--accent2); }
+  .stat-tooltip-val.neg { color: var(--accent3); }
+  .stat-tooltip-val.neu { color: var(--muted); }
+  .stat-hover-lbl { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">poly<span>track</span></div>
+  <div class="header-stats">
+    <div class="hstat">
+      <div class="hstat-val" id="totalWallets">0</div>
+      <div class="hstat-lbl">Wallets</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-val" id="activePositions">—</div>
+      <div class="hstat-lbl">Active Positions</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-val" id="starredCount">0</div>
+      <div class="hstat-lbl">Starred</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-val" id="lastFetchTime">—</div>
+      <div class="hstat-lbl">Last Fetch</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="view-nav">
+      <button class="view-btn active" id="viewWalletsBtn" onclick="switchView('wallets')">Wallets</button>
+      <button class="view-btn" id="viewOverlapsBtn" onclick="switchView('overlaps')">Overlaps</button>
+    </div>
+    <div class="auto-refresh">
+      <input type="checkbox" id="autoRefreshToggle" checked>
+      <label for="autoRefreshToggle">Auto</label>
+      <span id="countdown">300s</span>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="refreshAll()">⟳ Refresh All</button>
+  </div>
+</header>
+
+<div class="tabs" id="tabsContainer"></div>
+
+<div class="wallets-view" id="walletsView">
+<div class="main">
+  <div class="topbar">
+    <div class="search-wrap">
+      <span class="si">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search wallet or name..." oninput="renderGrid()">
+    </div>
+    <select class="sort-select" id="sortSelect" onchange="renderGrid()">
+      <option value="starred">Starred First</option>
+      <option value="roi">Highest ROI</option>
+      <option value="positions">Most Positions</option>
+      <option value="name">Name A-Z</option>
+    </select>
+    <button class="show-stars" id="starsFilterBtn" onclick="toggleStarsFilter()">⭐ Starred Only</button>
+    <button class="add-wallet-btn" onclick="openAddModal()">+ Add Wallet</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div><!-- end .main -->
+</div><!-- end .wallets-view -->
+
+<div class="overlaps-view" id="overlapsView">
+  <div class="overlaps-header">
+    <div>
+      <div class="overlaps-title">🔀 Overlapping Positions</div>
+      <div class="overlaps-subtitle">Markets where multiple tracked wallets have a position</div>
+    </div>
+    <div id="overlapCount" style="font-size:13px;color:var(--muted)"></div>
+  </div>
+  <div id="overlapsList"></div>
+</div>
+
+<!-- Add Wallet Modal -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <h3>Add Wallet</h3>
+    <label>Wallet Address *</label>
+    <input type="text" id="newAddr" placeholder="0x...">
+    <label>Display Name</label>
+    <input type="text" id="newName" placeholder="e.g. NBA Sharp #1">
+    <label>Category</label>
+    <select id="newCat">
+      <option value="esports">🎮 Esports (Morning)</option>
+      <option value="soccer">⚽ Soccer/Tennis (Midday)</option>
+      <option value="nba">🏀 NBA/American (Evening)</option>
+      <option value="cbball">🏀 College Basketball</option>
+      <option value="other">🔮 Other / Mixed</option>
+    </select>
+    <label>Importance</label>
+    <div class="importance-select-wrap" id="impSelect">
+      <div class="imp-opt" data-val="1" onclick="selectImp(1)">Normal</div>
+      <div class="imp-opt" data-val="2" onclick="selectImp(2)">⭐ Watch</div>
+      <div class="imp-opt selected" data-val="3" onclick="selectImp(3)" style="display:none"></div>
+    </div>
+    <!-- hidden, will use star toggle instead -->
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-primary" onclick="addWallet()">Add Wallet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATA STORE
+// ============================================================
+const STORAGE_KEY = 'polytrack_v2';
+const API = 'https://data-api.polymarket.com';
+const GAMMA = 'https://gamma-api.polymarket.com';
+const SPORTSDB = 'https://www.thesportsdb.com/api/v1/json/123';
+const ESPN_API = 'https://site.api.espn.com/apis/site/v2/sports';
+
+// ESPN sport/league slugs to search
+const ESPN_LEAGUES = [
+  'basketball/nba', 'football/nfl', 'baseball/mlb', 'hockey/nhl',
+  'soccer/eng.1', 'soccer/esp.1', 'soccer/ger.1', 'soccer/ita.1',
+  'soccer/fra.1', 'soccer/uefa.champions', 'soccer/uefa.europa', 'soccer/usa.1',
+  'soccer/por.1', 'soccer/ned.1', 'soccer/tur.1', 'soccer/mex.1',
+  'football/college-football', 'basketball/mens-college-basketball',
+  'basketball/womens-college-basketball', 'hockey/nhl',
+  'tennis/atp', 'tennis/wta',
+  'mma/ufc',
+];
+
+// Cache for game times
+const gameTimeCache = {};
+
+// Parse "Team A vs Team B" from a Polymarket title
+function parseTeams(title) {
+  if (!title) return null;
+  const m = title.match(/^(.+?)\s+(?:vs?\.?)\s+(.+?)(?:\s*[?(\[].*)?$/i);
+  if (!m) return null;
+  const clean = s => s
+    .replace(/[+-]\d+(\.\d+)?/g, '')
+    .replace(/\(.*?\)/g, '')
+    .replace(/\[.*?\]/g, '')
+    .replace(/\bto\b.*/i, '')
+    .replace(/\?.*/,'')
+    .replace(/['"]/g, '')
+    .trim();
+  const a = clean(m[1]), b = clean(m[2]);
+  return (a && b && a.length > 1 && b.length > 1) ? { teamA: a, teamB: b } : null;
+}
+
+function teamMatch(espnName, query) {
+  const n = espnName.toLowerCase().trim();
+  const q = query.toLowerCase().trim();
+  if (n === q) return true;
+  if (n.includes(q) || q.includes(n)) return true;
+  const qWords = q.split(/\s+/).filter(w => w.length >= 3);
+  const nWords = n.split(/\s+/).filter(w => w.length >= 3);
+  return qWords.some(qw => nWords.some(nw => nw.includes(qw) || qw.includes(nw)));
+}
+
+async function tryESPN(league, teamA, teamB) {
+  try {
+    const r = await fetch(`${ESPN_API}/${league}/scoreboard`);
+    if (!r.ok) return null;
+    const data = await r.json();
+    for (const ev of (data.events || [])) {
+      const names = (ev.competitions?.[0]?.competitors || [])
+        .map(c => c.team?.displayName || c.team?.name || '');
+      if (names.some(n => teamMatch(n, teamA)) && names.some(n => teamMatch(n, teamB))) {
+        return ev.date || null;
+      }
+    }
+    return null;
+  } catch(e) { return null; }
+}
+
+async function trySportsDB(teamA, teamB) {
+  try {
+    const query = `${teamA}_vs_${teamB}`.replace(/\s+/g, '_');
+    const r = await fetch(`${SPORTSDB}/searchevents.php?e=${encodeURIComponent(query)}`);
+    if (!r.ok) return null;
+    const data = await r.json();
+    if (!data.event || data.event.length === 0) return null;
+    const now = Date.now();
+    const parsed = data.event
+      .map(e => {
+        const dt = e.strTimestamp ? new Date(e.strTimestamp) :
+                   (e.dateEvent && e.strTime) ? new Date(`${e.dateEvent}T${e.strTime}Z`) :
+                   e.dateEvent ? new Date(e.dateEvent) : null;
+        return (dt && !isNaN(dt)) ? dt : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => Math.abs(a - now) - Math.abs(b - now));
+    return parsed.length > 0 ? parsed[0].toISOString() : null;
+  } catch(e) { return null; }
+}
+
+// Parse a game date directly from a Polymarket market title.
+// Handles: "on 3-21", "3/21", "Mar 21", "March 21 2025", "3-21-25", etc.
+function parseDateFromTitle(title) {
+  if (!title) return null;
+  const now = new Date();
+  const curYear = now.getFullYear();
+
+  // Month name lookup
+  const MONTHS = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12,
+    january:1,february:2,march:3,april:4,june:6,july:7,august:8,september:9,october:10,november:11,december:12 };
+
+  let month = null, day = null, year = null;
+
+  // Pattern 1: numeric  "3-21", "3/21", "03-21", "3-21-25", "3/21/2025"
+  const numMatch = title.match(/\b(\d{1,2})[\-\/](\d{1,2})(?:[\-\/](\d{2,4}))?\b/);
+  if (numMatch) {
+    const m = parseInt(numMatch[1], 10);
+    const d = parseInt(numMatch[2], 10);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      month = m; day = d;
+      if (numMatch[3]) {
+        year = parseInt(numMatch[3], 10);
+        if (year < 100) year += 2000;
+      }
+    }
+  }
+
+  // Pattern 2: "Mar 21", "March 21", "Mar. 21", "21 Mar", "21 March"
+  if (!month) {
+    const monMatch = title.match(/\b([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:[,\s]+(\d{4}))?\b/) ||
+                     title.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?(?:[,\s]+(\d{4}))?\b/);
+    if (monMatch) {
+      // figure out which group is month name vs day
+      const tryMonthName = (s) => MONTHS[s?.toLowerCase()];
+      let mn, dn, yn;
+      if (tryMonthName(monMatch[1])) {
+        mn = tryMonthName(monMatch[1]); dn = parseInt(monMatch[2],10); yn = monMatch[3] ? parseInt(monMatch[3],10) : null;
+      } else if (tryMonthName(monMatch[2])) {
+        dn = parseInt(monMatch[1],10); mn = tryMonthName(monMatch[2]); yn = monMatch[3] ? parseInt(monMatch[3],10) : null;
+      }
+      if (mn && dn && dn >= 1 && dn <= 31) { month = mn; day = dn; year = yn; }
+    }
+  }
+
+  if (!month || !day) return null;
+
+  // Determine year: use current year, but if that date is in the past by > 7 days, use next year
+  if (!year) {
+    const candidate = new Date(curYear, month - 1, day, 12, 0, 0);
+    year = (candidate < new Date(now.getTime() - 7 * 86400000)) ? curYear + 1 : curYear;
+  }
+
+  const result = new Date(year, month - 1, day, 12, 0, 0); // noon as default time
+  if (isNaN(result.getTime())) return null;
+  return result.toISOString();
+}
+
+async function fetchGameTime(title) {
+  if (!title) return null;
+  const cacheKey = title.toLowerCase().slice(0, 100);
+  if (gameTimeCache[cacheKey] !== undefined) return gameTimeCache[cacheKey];
+
+  const teams = parseTeams(title);
+  if (!teams) { gameTimeCache[cacheKey] = null; return null; }
+  const { teamA, teamB } = teams;
+
+  // Try all ESPN leagues in parallel
+  const espnResults = await Promise.all(ESPN_LEAGUES.map(l => tryESPN(l, teamA, teamB)));
+  const espnHit = espnResults.find(r => r !== null) || null;
+  if (espnHit) { gameTimeCache[cacheKey] = espnHit; return espnHit; }
+
+  // Fall back to TheSportsDB (covers more international soccer)
+  const sdbHit = await trySportsDB(teamA, teamB);
+  gameTimeCache[cacheKey] = sdbHit;
+  return sdbHit;
+}
+let wallets = [];
+let liveData = {};
+let activeTab = 'all';
+let starsOnly = false;
+let newImp = 2;
+let autoRefreshInterval = null;
+let countdown = 300;
+let countdownInterval = null;
+
+const CATEGORIES = {
+  esports:  { label: '🎮 Esports', time: 'Morning',  color: '#e040fb', bg: '#1a0020' },
+  soccer:   { label: '⚽ Soccer',  time: 'Midday',   color: '#00b0ff', bg: '#001a2a' },
+  nba:      { label: '🏀 NBA',     time: 'Evening',  color: '#ff6d00', bg: '#1a0d00' },
+  cbball:   { label: '🏀 CBall',   time: 'Evening',  color: '#ff8f00', bg: '#1a1000' },
+  other:    { label: '🔮 Other',   time: 'Anytime',  color: '#69f0ae', bg: '#001a0d' },
+};
+
+// ============================================================
+// STORAGE
+// ============================================================
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(wallets));
+}
+function load() {
+  try {
+    const d = localStorage.getItem(STORAGE_KEY);
+    if (d) wallets = JSON.parse(d);
+  } catch(e) {}
+}
+
+// ============================================================
+// POLYMARKET API
+// ============================================================
+async function fetchPositions(addr) {
+  try {
+    const r = await fetch(`${API}/positions?user=${addr}&sizeThreshold=0.01`);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch(e) { return null; }
+}
+
+async function fetchMarketDetails(conditionIds) {
+  if (!conditionIds || conditionIds.length === 0) return {};
+  try {
+    // Batch in chunks of 20
+    const chunks = [];
+    for (let i = 0; i < conditionIds.length; i += 20) chunks.push(conditionIds.slice(i, i+20));
+    const map = {};
+    await Promise.all(chunks.map(async chunk => {
+      const ids = chunk.join(',');
+      const r = await fetch(`${GAMMA}/markets?conditionIds=${ids}&limit=20`);
+      if (!r.ok) return;
+      const data = await r.json();
+      (data.markets || data || []).forEach(m => {
+        if (!m.conditionId) return;
+        // Best game start time: check event fields first (actual game kickoff), then market fields, then endDate as last resort
+        let gameStartTime = null;
+        if (m.events && m.events.length > 0) {
+          const ev = m.events[0];
+          gameStartTime = ev.startDate || ev.start_date || ev.startTime || ev.start_time || ev.gameStartTime || null;
+          console.log('[GAMMA] event fields:', JSON.stringify(ev));
+        }
+        if (!gameStartTime) gameStartTime = m.startDate || m.start_date || m.startTime || m.start_time || null;
+        if (!gameStartTime) gameStartTime = m.endDate || m.endDateIso || null;
+        console.log('[GAMMA] market:', m.question?.slice(0,50), '| gameStartTime resolved to:', gameStartTime);
+        map[m.conditionId] = { ...m, gameStartTime };
+      });
+    }));
+    return map;
+  } catch(e) { return {}; }
+}
+
+async function fetchProfile(addr) {
+  try {
+    const r = await fetch(`${GAMMA}/profiles/${addr}`);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch(e) { return null; }
+}
+
+async function fetchActivity(addr) {
+  try {
+    const [buyR, sellR] = await Promise.all([
+      fetch(`${API}/activity?user=${addr}&limit=500&type=TRADE&side=BUY`),
+      fetch(`${API}/activity?user=${addr}&limit=500&type=TRADE&side=SELL`),
+    ]);
+    const buys  = buyR.ok  ? await buyR.json()  : [];
+    const sells = sellR.ok ? await sellR.json() : [];
+    return [...(Array.isArray(buys) ? buys : []), ...(Array.isArray(sells) ? sells : [])];
+  } catch(e) { return null; }
+}
+
+async function fetchClosedPositions(addr) {
+  try {
+    const r = await fetch(`${API}/positions?user=${addr}&sizeThreshold=0.01&closed=true&limit=100`);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch(e) { return null; }
+}
+
+async function fetchWalletData(addr) {
+  const [positions, profile, activity, closedPositions] = await Promise.all([
+    fetchPositions(addr),
+    fetchProfile(addr),
+    fetchActivity(addr),
+    fetchClosedPositions(addr),
+  ]);
+
+  // DEBUG - log raw positions to console so we can see field names
+  if (Array.isArray(positions)) {
+    console.log(`[${addr.slice(0,8)}] RAW positions count:`, positions.length);
+    if (positions.length > 0) {
+      console.log(`[${addr.slice(0,8)}] Sample position fields:`, JSON.stringify(positions[0], null, 2));
+      positions.forEach((p, i) => {
+        console.log(`[${addr.slice(0,8)}] pos[${i}]: curPrice=${p.curPrice}, currentValue=${p.currentValue}, initialValue=${p.initialValue}, size=${p.size}, title=${p.title?.slice(0,40)}`);
+      });
+    }
+  }
+
+  // enrich positions with market dates from Gamma API
+  if (Array.isArray(positions) && positions.length > 0) {
+    const conditionIds = [...new Set(positions.map(p => p.conditionId).filter(Boolean))];
+    const marketMap = await fetchMarketDetails(conditionIds);
+    positions.forEach(p => {
+      // 1. Use Gamma event startDate — this is the real game time from Polymarket itself
+      if (p.conditionId && marketMap[p.conditionId]) {
+        const m = marketMap[p.conditionId];
+        p.endDate = m.endDate || m.endDateIso || p.endDate || null;
+        if (m.gameStartTime) { p.gameStartTime = m.gameStartTime; return; }
+      }
+
+      // 2. Last resort: try parsing a date from the market title text
+      const titleDate = parseDateFromTitle(p.title);
+      if (titleDate) { p.gameStartTime = titleDate; return; }
+    });
+  }
+
+  const pos = Array.isArray(positions) ? positions.filter(p => {
+    const curPrice = p.curPrice || 0;
+    if (curPrice < 0.02) return false;   // below 2 cents - essentially resolved lost
+    if (curPrice > 0.99) return false;   // above 99 cents - essentially resolved won
+    return true;
+  }) : [];
+
+  // compute stats from filtered positions
+  let totalValue = 0, totalCost = 0, realizedPnl = 0, unrealizedPnl = 0;
+  pos.forEach(p => {
+    totalValue  += p.currentValue  || 0;
+    totalCost   += p.initialValue  || 0;
+    realizedPnl += p.realizedPnl   || 0;
+    unrealizedPnl += (p.cashPnl    || 0);
+  });
+
+  // avg unit = average initialValue of last 100 closed positions (what they actually put in per bet)
+  let avgSize = 0;
+  let volume30d = 0;
+  const closed = Array.isArray(closedPositions) ? closedPositions : [];
+  const sizeableClosed = closed.filter(p => (p.initialValue || 0) > 50).slice(0, 100);
+  if (sizeableClosed.length > 0) {
+    avgSize = sizeableClosed.reduce((s, p) => s + (p.initialValue || 0), 0) / sizeableClosed.length;
+  }
+  if (Array.isArray(activity) && activity.length > 0) {
+    const buyTrades = activity.filter(a => a.type === 'TRADE' && a.side === 'BUY');
+    const cutoff = Date.now()/1000 - 30*86400;
+    volume30d = buyTrades
+      .filter(a => (a.timestamp || 0) >= cutoff)
+      .reduce((s, a) => s + (parseFloat(a.usdcSize) || 0), 0);
+  }
+
+  // Period-based PnL/ROI from trade activity
+  const allTrades = Array.isArray(activity) ? activity : [];
+  const nowSec = Date.now() / 1000;
+  function periodStats(days) {
+    const cutoff = days === null ? 0 : nowSec - days * 86400;
+    const periodBuys  = allTrades.filter(a => a.side === 'BUY'  && (a.timestamp || 0) >= cutoff);
+    const periodSells = allTrades.filter(a => a.side === 'SELL' && (a.timestamp || 0) >= cutoff);
+    const spent    = periodBuys.reduce((s, a)  => s + (parseFloat(a.usdcSize) || 0), 0);
+    const proceeds = periodSells.reduce((s, a) => s + (parseFloat(a.usdcSize) || 0), 0);
+    const pnl = days === null ? (proceeds - spent + unrealizedPnl) : (proceeds - spent);
+    const roi = spent > 0 ? (pnl / spent * 100) : null;
+    return { pnl, roi };
+  }
+  const periods = {
+    d3:  periodStats(3),
+    d7:  periodStats(7),
+    d30: periodStats(30),
+    d60: periodStats(60),
+    d90: periodStats(90),
+    all: periodStats(null),
+  };
+
+  return {
+    addr,
+    profile,
+    positions: pos,
+    stats: {
+      openPositions: pos.length,
+      totalValue,
+      totalCost,
+      realizedPnl,
+      unrealizedPnl,
+      totalPnl: realizedPnl + unrealizedPnl,
+      roi: totalCost > 0 ? ((realizedPnl + unrealizedPnl) / totalCost * 100) : 0,
+      avgSize,
+      volume30d,
+      periods,
+    },
+    fetchedAt: Date.now(),
+  };
+}
+
+// ============================================================
+// REFRESH
+// ============================================================
+async function refreshAll() {
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Fetching...';
+
+  resetCountdown();
+
+  const prevPositionCounts = {};
+  wallets.forEach(w => {
+    prevPositionCounts[w.addr] = (liveData[w.addr]?.positions?.length) || 0;
+  });
+
+  await Promise.all(wallets.map(async w => {
+    const d = await fetchWalletData(w.addr);
+    if (d) {
+      const wasCount = prevPositionCounts[w.addr];
+      d.isNew = d.positions.length > wasCount;
+      liveData[w.addr] = d;
+    }
+  }));
+
+  document.getElementById('lastFetchTime').textContent = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  updateHeaderStats();
+  renderGrid();
+  if (currentView === 'overlaps') renderOverlaps();
+
+  btn.disabled = false;
+  btn.innerHTML = '⟳ Refresh All';
+  showToast('Updated ' + wallets.length + ' wallets', 'success');
+}
+
+async function refreshSingle(addr) {
+  const prev = liveData[addr]?.positions?.length || 0;
+  const d = await fetchWalletData(addr);
+  if (d) {
+    d.isNew = d.positions.length > prev;
+    liveData[addr] = d;
+    updateHeaderStats();
+    renderGrid();
+    if (currentView === 'overlaps') renderOverlaps();
+  }
+}
+
+// ============================================================
+// AUTO REFRESH
+// ============================================================
+function resetCountdown() {
+  countdown = 300;
+  document.getElementById('countdown').textContent = '300s';
+}
+
+function startAutoRefresh() {
+  if (countdownInterval) clearInterval(countdownInterval);
+  countdownInterval = setInterval(() => {
+    const tog = document.getElementById('autoRefreshToggle');
+    if (!tog.checked) { document.getElementById('countdown').textContent = 'off'; return; }
+    countdown--;
+    document.getElementById('countdown').textContent = countdown + 's';
+    if (countdown <= 0) {
+      refreshAll();
+      countdown = 300;
+    }
+  }, 1000);
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function renderTabs() {
+  const container = document.getElementById('tabsContainer');
+  const cats = ['all', ...Object.keys(CATEGORIES)];
+  container.innerHTML = cats.map(c => {
+    const count = c === 'all' ? wallets.length : wallets.filter(w => w.category === c).length;
+    const label = c === 'all' ? 'All Wallets' : CATEGORIES[c].label;
+    const dotColor = c === 'all' ? '#888' : CATEGORIES[c].color;
+    return `<div class="tab ${activeTab === c ? 'active' : ''}" onclick="switchTab('${c}')">
+      <span class="dot" style="background:${dotColor}"></span>${label}
+      <span class="tab-count">${count}</span>
+    </div>`;
+  }).join('');
+}
+
+function switchTab(t) {
+  activeTab = t;
+  renderTabs();
+  renderGrid();
+}
+
+// ============================================================
+// HEADER STATS
+// ============================================================
+function updateHeaderStats() {
+  document.getElementById('totalWallets').textContent = wallets.length;
+  let totalPos = 0;
+  wallets.forEach(w => { totalPos += (liveData[w.addr]?.positions?.length || 0); });
+  document.getElementById('activePositions').textContent = totalPos || '—';
+  document.getElementById('starredCount').textContent = wallets.filter(w => w.starred).length;
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  const sort  = document.getElementById('sortSelect').value;
+
+  let filtered = wallets.filter(w => {
+    if (activeTab !== 'all' && w.category !== activeTab) return false;
+    if (starsOnly && !w.starred) return false;
+    if (query) {
+      const name = (w.name || w.addr).toLowerCase();
+      const addr = w.addr.toLowerCase();
+      if (!name.includes(query) && !addr.includes(query)) return false;
+    }
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    if (sort === 'starred') {
+      if (a.starred && !b.starred) return -1;
+      if (!a.starred && b.starred) return 1;
+    }
+    const da = liveData[a.addr], db = liveData[b.addr];
+    if (sort === 'roi') return ((db?.stats?.roi || 0) - (da?.stats?.roi || 0));
+    if (sort === 'volume') return ((db?.stats?.volume30d || 0) - (da?.stats?.volume30d || 0));
+    if (sort === 'positions') return ((db?.stats?.openPositions || 0) - (da?.stats?.openPositions || 0));
+    if (sort === 'name') return (a.name || a.addr).localeCompare(b.name || b.addr);
+    // starred first by default
+    if (a.starred && !b.starred) return -1;
+    if (!a.starred && b.starred) return 1;
+    return 0;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = wallets.length === 0 ? renderEmptyState() : `<div class="empty-state" style="grid-column:1/-1"><h3>No results</h3><p>Try adjusting your filters.</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(w => renderCard(w)).join('');
+}
+
+function renderEmptyState() {
+  return `<div class="empty-state" style="grid-column:1/-1">
+    <h3>No wallets yet</h3>
+    <p>Add your first Polymarket wallet address to start tracking.<br>Paste in wallet addresses from your bookmarks.</p>
+    <button class="empty-cta" onclick="openAddModal()">+ Add Your First Wallet</button>
+  </div>`;
+}
+
+function renderCard(w) {
+  const d = liveData[w.addr];
+  const cat = CATEGORIES[w.category] || CATEGORIES.other;
+  const hasData = !!d;
+  const stats = d?.stats || {};
+  const positions = d?.positions || [];
+  const profile = d?.profile;
+
+  const displayName = w.name || profile?.pseudonym || profile?.name || shortAddr(w.addr);
+  const initials = displayName.slice(0,2).toUpperCase();
+
+  const roiStr = hasData ? (stats.roi >= 0 ? '+' : '') + stats.roi.toFixed(1) + '%' : '—';
+  const roiClass = !hasData ? 'neu' : stats.roi >= 0 ? 'pos' : 'neg';
+
+  const pnlStr = hasData ? (stats.totalPnl >= 0 ? '+$' : '-$') + Math.abs(stats.totalPnl).toFixed(0) : '—';
+  const pnlClass = !hasData ? 'neu' : stats.totalPnl >= 0 ? 'pos' : 'neg';
+
+  const avgStr = hasData && stats.avgSize > 0 ? '$' + Math.round(stats.avgSize).toLocaleString('en-US') : '—';
+
+  // only hide redeemable positions (already settled/claimable)
+  const livePos = positions.filter(p => !p.redeemable);
+
+  function toAmericanOdds(cents) {
+    const p = cents / 100;
+    if (p <= 0 || p >= 1) return 'N/A';
+    if (p >= 0.5) {
+      return '-' + Math.round((p / (1 - p)) * 100);
+    } else {
+      return '+' + Math.round(((1 - p) / p) * 100);
+    }
+  }
+
+  function renderPosItem(p) {
+    const isYes = (p.outcome || '').toLowerCase() === 'yes';
+    const pnl = p.cashPnl || 0;
+    const pnlCls = pnl >= 0 ? 'pnl-pos' : 'pnl-neg';
+    const pnlTxt = (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(0);
+    const curVal = Math.round(p.currentValue || 0).toLocaleString('en-US');
+    const initVal = Math.round(p.initialValue || 0).toLocaleString('en-US');
+    const avgPriceCents = ((p.avgPrice || 0) * 100).toFixed(0);
+    const curPriceCents = ((p.curPrice || 0) * 100).toFixed(0);
+    const title = (p.title || 'Unknown Market').replace(/"/g, '&quot;');
+    let dateStr = '';
+    const dateSource = p.gameStartTime || p.endDate;
+    if (dateSource) {
+      const d = new Date(dateSource);
+      if (!isNaN(d.getTime())) {
+        const now = new Date();
+        const estOpts = { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' };
+        const estTimeOpts = { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: true };
+        const dateFormatted = d.toLocaleDateString('en-US', estOpts);
+        // If time is exactly noon UTC (our placeholder when only a date was parsed from title), show time as TBD
+        const isNoonPlaceholder = d.getUTCHours() === 12 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
+        const timeFormatted = isNoonPlaceholder ? 'Time TBD' : d.toLocaleTimeString('en-US', estTimeOpts) + ' ET';
+        // compare today/tomorrow in EST
+        const estNowStr = now.toLocaleDateString('en-US', { timeZone: 'America/New_York' });
+        const estDStr   = d.toLocaleDateString('en-US', { timeZone: 'America/New_York' });
+        const estTmrStr = new Date(now.getTime()+86400000).toLocaleDateString('en-US', { timeZone: 'America/New_York' });
+        const isToday = estDStr === estNowStr;
+        const isTomorrow = estDStr === estTmrStr;
+        const dayLabel = isToday ? '🔴 TODAY' : isTomorrow ? '🟡 TMR' : '🏟️';
+        const isPast = d < now;
+        dateStr = `<div class="pos-date" style="${isPast ? 'opacity:0.5' : ''}"><span class="date-icon">${dayLabel}</span>${isPast ? 'Started' : 'Game'} ${dateFormatted} · ${timeFormatted}</div>`;
+      }
+    }
+    return `<div class="position-item">
+      <div class="pos-title">${title}</div>
+      ${dateStr}
+      <div class="pos-meta">
+        <span class="pos-outcome ${isYes ? 'yes' : 'no'}">${p.outcome || '?'}</span>
+        <span class="pos-meta-sep">|</span>
+        <span class="pos-meta-item">Avg <span>${avgPriceCents}¢ (${toAmericanOdds(+avgPriceCents)})</span></span>
+        <span class="pos-meta-sep">|</span>
+        <span class="pos-meta-item">Now <span>${curPriceCents}¢ (${toAmericanOdds(+curPriceCents)})</span></span>
+        <span class="pos-meta-sep">|</span>
+        <span class="pos-meta-item">Size <span>$${initVal}</span></span>
+        <span class="pos-meta-sep">|</span>
+        <span class="pos-meta-item">Val <span>$${curVal}</span></span>
+        <span class="pos-meta-sep">|</span>
+        <span class="pos-meta-item ${pnlCls}">P&L <span>${pnlTxt}</span></span>
+      </div>
+    </div>`;
+  }
+
+  let posHTML = '';
+  if (!hasData) {
+    posHTML = `<div class="no-positions"><span class="spinner"></span>Loading...</div>`;
+  } else if (positions.length === 0) {
+    posHTML = `<div class="no-positions">No active positions</div>`;
+  } else {
+    if (livePos.length > 0) {
+      posHTML += `<div class="pos-section-header live">Active Positions (${livePos.length})</div>`;
+      posHTML += livePos.map(renderPosItem).join('');
+    }
+
+  }
+
+  const fetchAgo = d ? timeAgo(d.fetchedAt) : 'not loaded';
+  const isNew = d?.isNew ? 'new-activity' : '';
+  const starredCls = w.starred ? 'starred' : '';
+
+  return `<div class="card ${starredCls} ${isNew}" id="card-${w.addr}">
+    <div class="importance-badge">⭐ Watch</div>
+    <div class="card-header">
+      <div class="card-identity">
+        <div class="avatar" style="background:${cat.bg};color:${cat.color}">${initials}</div>
+        <div class="card-name-wrap">
+          <div class="card-name" onclick="window.open('https://polymarket.com/profile/${w.addr}','_blank')">
+            ${displayName}
+          </div>
+          <div class="card-addr">${shortAddr(w.addr)}</div>
+          <span class="category-tag" style="background:${cat.bg};color:${cat.color}">${cat.label} · ${cat.time}</span>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="star-btn ${w.starred ? 'active' : ''}" onclick="toggleStar('${w.addr}')" title="Star/Watch">⭐</button>
+        <button class="link-btn" onclick="window.open('https://polymarket.com/profile/${w.addr}','_blank')" title="Open on Polymarket">↗</button>
+        <button class="expand-btn" onclick="removeWallet('${w.addr}')" title="Remove">✕</button>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-cell${hasData ? ' has-tooltip' : ''}">
+        <div class="stat-val stat-hover-lbl ${hasData ? 'pos' : 'neu'}">ROI</div>
+        <div class="stat-lbl">hover for detail</div>
+        ${hasData ? `<div class="stat-tooltip"><div class="stat-tooltip-title">ROI by Period</div>${
+          [['3 Days','d3'],['7 Days','d7'],['30 Days','d30'],['60 Days','d60'],['90 Days','d90'],['All Time','all']].map(([lbl,k]) => {
+            const v = stats.periods[k].roi;
+            const cls = v === null ? 'neu' : v >= 0 ? 'pos' : 'neg';
+            const txt = v === null ? 'N/A' : (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+            return '<div class="stat-tooltip-row"><span class="stat-tooltip-period">'+lbl+'</span><span class="stat-tooltip-val '+cls+'">'+txt+'</span></div>';
+          }).join('')
+        }</div>` : ''}
+      </div>
+      <div class="stat-cell${hasData ? ' has-tooltip' : ''}">
+        <div class="stat-val stat-hover-lbl ${hasData ? 'pos' : 'neu'}">P&L</div>
+        <div class="stat-lbl">hover for detail</div>
+        ${hasData ? `<div class="stat-tooltip"><div class="stat-tooltip-title">P&L by Period</div>${
+          [['3 Days','d3'],['7 Days','d7'],['30 Days','d30'],['60 Days','d60'],['90 Days','d90'],['All Time','all']].map(([lbl,k]) => {
+            const v = stats.periods[k].pnl;
+            const cls = v >= 0 ? 'pos' : 'neg';
+            const txt = (v >= 0 ? '+$' : '-$') + Math.abs(v).toFixed(0);
+            return '<div class="stat-tooltip-row"><span class="stat-tooltip-period">'+lbl+'</span><span class="stat-tooltip-val '+cls+'">'+txt+'</span></div>';
+          }).join('')
+        }</div>` : ''}
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val neu">${hasData ? positions.length : '—'}</div>
+        <div class="stat-lbl">Positions</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val neu" title="Account-wide avg bet size (last 100 trades)">${avgStr}</div>
+        <div class="stat-lbl">Avg Unit</div>
+      </div>
+    </div>
+    <div class="positions-wrap">
+      ${posHTML}
+    </div>
+    <div class="card-footer">
+      <span class="last-update">Updated ${fetchAgo}</span>
+      <button class="view-more" onclick="window.open('https://polymarket.com/profile/${w.addr}','_blank')">Open profile ↗</button>
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function shortAddr(addr) {
+  if (!addr) return '';
+  return addr.slice(0,6) + '...' + addr.slice(-4);
+}
+function fmtNum(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(1)+'M';
+  if (n >= 1000) return (n/1000).toFixed(1)+'K';
+  return n.toFixed(0);
+}
+function timeAgo(ts) {
+  const secs = Math.floor((Date.now() - ts) / 1000);
+  if (secs < 60) return secs + 's ago';
+  if (secs < 3600) return Math.floor(secs/60) + 'm ago';
+  return Math.floor(secs/3600) + 'h ago';
+}
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function toggleStar(addr) {
+  const w = wallets.find(x => x.addr === addr);
+  if (w) { w.starred = !w.starred; save(); updateHeaderStats(); renderTabs(); renderGrid(); }
+}
+function removeWallet(addr) {
+  if (!confirm('Remove this wallet?')) return;
+  wallets = wallets.filter(w => w.addr !== addr);
+  delete liveData[addr];
+  save();
+  updateHeaderStats();
+  renderTabs();
+  renderGrid();
+  showToast('Wallet removed');
+}
+function toggleStarsFilter() {
+  starsOnly = !starsOnly;
+  document.getElementById('starsFilterBtn').classList.toggle('active', starsOnly);
+  renderGrid();
+}
+function selectImp(val) {
+  newImp = val;
+  document.querySelectorAll('.imp-opt').forEach(el => {
+    el.classList.toggle('selected', parseInt(el.dataset.val) === val);
+  });
+}
+
+// ============================================================
+// ADD WALLET MODAL
+// ============================================================
+function openAddModal() {
+  document.getElementById('addModal').classList.add('open');
+  document.getElementById('newAddr').focus();
+}
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+  document.getElementById('newAddr').value = '';
+  document.getElementById('newName').value = '';
+}
+async function addWallet() {
+  const addr = document.getElementById('newAddr').value.trim();
+  const name = document.getElementById('newName').value.trim();
+  const cat  = document.getElementById('newCat').value;
+
+  if (!addr.startsWith('0x') || addr.length < 20) {
+    showToast('Invalid wallet address', 'error');
+    return;
+  }
+  if (wallets.find(w => w.addr.toLowerCase() === addr.toLowerCase())) {
+    showToast('Wallet already added', 'error');
+    return;
+  }
+
+  const entry = { addr, name, category: cat, starred: newImp >= 2, addedAt: Date.now() };
+  wallets.push(entry);
+  save();
+  closeAddModal();
+  updateHeaderStats();
+  renderTabs();
+  renderGrid();
+  showToast('Wallet added! Loading data...', 'success');
+  await refreshSingle(addr);
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => { t.classList.remove('show'); }, 2800);
+}
+
+// ============================================================
+// IMPORT / BULK ADD SHORTCUT
+// ============================================================
+// You can call this from the browser console to bulk import:
+// importWallets([{addr:'0x...', name:'NBA Guy', category:'nba', starred:true}, ...])
+window.importWallets = function(list) {
+  let added = 0;
+  list.forEach(item => {
+    if (!item.addr) return;
+    if (wallets.find(w => w.addr.toLowerCase() === item.addr.toLowerCase())) return;
+    wallets.push({
+      addr: item.addr,
+      name: item.name || '',
+      category: item.category || 'other',
+      starred: item.starred || false,
+      addedAt: Date.now(),
+    });
+    added++;
+  });
+  save();
+  updateHeaderStats();
+  renderTabs();
+  renderGrid();
+  refreshAll();
+  console.log(`✅ Imported ${added} wallets`);
+};
+
+
+// ============================================================
+// VIEW SWITCHING
+// ============================================================
+let currentView = 'wallets';
+
+function switchView(view) {
+  currentView = view;
+  document.getElementById('walletsView').classList.toggle('hidden', view !== 'wallets');
+  document.getElementById('overlapsView').classList.toggle('visible', view === 'overlaps');
+  document.getElementById('viewWalletsBtn').classList.toggle('active', view === 'wallets');
+  document.getElementById('viewOverlapsBtn').classList.toggle('active', view === 'overlaps');
+  if (view === 'overlaps') renderOverlaps();
+}
+
+// ============================================================
+// OVERLAPS
+// ============================================================
+function renderOverlaps() {
+  const list = document.getElementById('overlapsList');
+  const countEl = document.getElementById('overlapCount');
+
+  // Gather all positions from all wallets
+  const marketMap = {}; // marketKey -> { title, positions: [{wallet, name, outcome, size, price, catColor}] }
+
+  wallets.forEach(w => {
+    const d = liveData[w.addr];
+    if (!d || !d.positions) return;
+    const walletName = w.name || d.profile?.pseudonym || d.profile?.name || shortAddr(w.addr);
+    const catColor = CATEGORIES[w.category]?.color || '#888';
+
+    d.positions.forEach(p => {
+      // Use title as key (normalize it)
+      const key = (p.title || 'unknown').toLowerCase().trim();
+      if (!marketMap[key]) {
+        marketMap[key] = { title: p.title || 'Unknown Market', positions: [], gameStartTime: p.gameStartTime || null };
+      }
+      marketMap[key].positions.push({
+        walletName,
+        catColor,
+        outcome: (p.outcome || '?').toUpperCase(),
+        size: p.initialValue || 0,
+        curVal: p.currentValue || 0,
+        avgPrice: p.avgPrice || 0,
+        curPrice: p.curPrice || 0,
+      });
+    });
+  });
+
+  // Filter to only markets with 2+ wallets
+  const overlaps = Object.values(marketMap)
+    .filter(m => m.positions.length >= 2)
+    .sort((a, b) => b.positions.length - a.positions.length);
+
+  countEl.textContent = overlaps.length > 0 ? `${overlaps.length} overlapping market${overlaps.length !== 1 ? 's' : ''}` : '';
+
+  if (overlaps.length === 0) {
+    list.innerHTML = `<div class="no-overlaps"><h3>No overlaps yet</h3><p>When multiple wallets hold positions in the same market, they'll appear here.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = overlaps.map(m => {
+    const yesPositions = m.positions.filter(p => p.outcome === 'YES');
+    const noPositions  = m.positions.filter(p => p.outcome === 'NO');
+    const totalYes = yesPositions.reduce((s, p) => s + p.size, 0);
+    const totalNo  = noPositions.reduce((s, p) => s + p.size, 0);
+    const total = totalYes + totalNo;
+
+    let consensus, consensusClass;
+    if (noPositions.length === 0)  { consensus = '✅ All YES'; consensusClass = 'all-yes'; }
+    else if (yesPositions.length === 0) { consensus = '❌ All NO'; consensusClass = 'all-no'; }
+    else { consensus = '⚡ Split'; consensusClass = 'split'; }
+
+    // Current market price (average of all positions' curPrice)
+    const avgCurPrice = m.positions.reduce((s, p) => s + p.curPrice, 0) / m.positions.length;
+    const pricePct = Math.round(avgCurPrice * 100);
+
+    // Date display
+    let dateStr = '';
+    if (m.gameStartTime) {
+      const d = new Date(m.gameStartTime);
+      if (!isNaN(d.getTime())) {
+        dateStr = `<span>🏟️ ${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})} · ${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true})}</span>`;
+      }
+    }
+
+    function renderBettors(positions) {
+      if (positions.length === 0) return `<div class="overlap-side-empty">Nobody</div>`;
+      return positions.map(p => `
+        <div class="overlap-bettor">
+          <div class="overlap-bettor-name">
+            <span class="overlap-bettor-cat" style="background:${p.catColor}"></span>
+            ${p.walletName}
+          </div>
+          <div class="overlap-bettor-stats">
+            <div class="overlap-bettor-size">$${Math.round(p.size).toLocaleString('en-US')}</div>
+            <div class="overlap-bettor-price">@ ${Math.round(p.avgPrice * 100)}¢</div>
+          </div>
+        </div>`).join('');
+    }
+
+    return `<div class="overlap-card">
+      <div class="overlap-card-header">
+        <div class="overlap-market-title">${m.title}</div>
+        <div class="overlap-meta">
+          <span class="overlap-wallet-count">${m.positions.length} wallets</span>
+          <span class="overlap-consensus ${consensusClass}">${consensus}</span>
+          ${dateStr}
+          <span>YES ${pricePct}¢ · NO ${100 - pricePct}¢</span>
+        </div>
+        <div class="overlap-price-bar"><div class="overlap-price-bar-fill" style="width:${pricePct}%"></div></div>
+        <div class="overlap-price-label">
+          <span>YES $${Math.round(totalYes).toLocaleString('en-US')} total</span>
+          <span>NO $${Math.round(totalNo).toLocaleString('en-US')} total</span>
+        </div>
+      </div>
+      <div class="overlap-sides">
+        <div class="overlap-side yes-side">
+          <div class="overlap-side-label">YES (${yesPositions.length})</div>
+          ${renderBettors(yesPositions)}
+        </div>
+        <div class="overlap-side no-side">
+          <div class="overlap-side-label">NO (${noPositions.length})</div>
+          ${renderBettors(noPositions)}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+load();
+renderTabs();
+updateHeaderStats();
+renderGrid();
+startAutoRefresh();
+
+// Initial fetch if wallets exist
+if (wallets.length > 0) {
+  setTimeout(refreshAll, 300);
+}
+</script>
+</body>
+</html>
