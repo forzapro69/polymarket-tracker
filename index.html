@@ -1046,33 +1046,40 @@ async function fetchPositions(addr) {
   } catch(e) { return null; }
 }
 
-async function fetchMarketDetails(conditionIds) {
+async function fetchMarketDetails(conditionIds, positions) {
   if (!conditionIds || conditionIds.length === 0) return {};
   try {
-    // Batch in chunks of 20
-    const chunks = [];
-    for (let i = 0; i < conditionIds.length; i += 20) chunks.push(conditionIds.slice(i, i+20));
-    const map = {};
-    await Promise.all(chunks.map(async chunk => {
-      const ids = chunk.join(',');
-      const r = await fetch(`${GAMMA}/markets?conditionIds=${ids}&limit=20`);
-      if (!r.ok) return;
-      const data = await r.json();
-      (data.markets || data || []).forEach(m => {
-        if (!m.conditionId) return;
-        // Best game start time: check event fields first (actual game kickoff), then market fields, then endDate as last resort
-        let gameStartTime = null;
-        if (m.events && m.events.length > 0) {
-          const ev = m.events[0];
-          gameStartTime = ev.startDate || ev.start_date || ev.startTime || ev.start_time || ev.gameStartTime || null;
-          console.log('[GAMMA] event fields:', JSON.stringify(ev));
-        }
-        if (!gameStartTime) gameStartTime = m.startDate || m.start_date || m.startTime || m.start_time || null;
-        if (!gameStartTime) gameStartTime = m.endDate || m.endDateIso || null;
-        console.log('[GAMMA] market:', m.question?.slice(0,50), '| gameStartTime resolved to:', gameStartTime);
-        map[m.conditionId] = { ...m, gameStartTime };
+    // Build conditionId -> eventId map from positions data
+    const conditionToEventId = {};
+    if (Array.isArray(positions)) {
+      positions.forEach(p => {
+        if (p.conditionId && p.eventId) conditionToEventId[p.conditionId] = p.eventId;
       });
+    }
+
+    // Get unique eventIds
+    const eventIds = [...new Set(Object.values(conditionToEventId).filter(Boolean))];
+    const map = {};
+
+    // Fetch each event by eventId — /events/{id} endpoint is NOT CORS blocked unlike /markets
+    await Promise.all(eventIds.map(async eventId => {
+      try {
+        const r = await fetch(`${GAMMA}/events/${eventId}`);
+        if (!r.ok) return;
+        const ev = await r.json();
+        // startTime on the event is the actual game kickoff time
+        const gameStartTime = ev.startTime || ev.gameStartTime || ev.startDate || ev.endDate || null;
+        // Map every market in this event back by conditionId
+        if (Array.isArray(ev.markets)) {
+          ev.markets.forEach(m => {
+            if (m.conditionId) {
+              map[m.conditionId] = { ...m, gameStartTime };
+            }
+          });
+        }
+      } catch(e) {}
     }));
+
     return map;
   } catch(e) { return {}; }
 }
@@ -1127,7 +1134,7 @@ async function fetchWalletData(addr) {
   // enrich positions with market dates from Gamma API
   if (Array.isArray(positions) && positions.length > 0) {
     const conditionIds = [...new Set(positions.map(p => p.conditionId).filter(Boolean))];
-    const marketMap = await fetchMarketDetails(conditionIds);
+    const marketMap = await fetchMarketDetails(conditionIds, positions);
     positions.forEach(p => {
       // 1. Use Gamma event startDate — this is the real game time from Polymarket itself
       if (p.conditionId && marketMap[p.conditionId]) {
